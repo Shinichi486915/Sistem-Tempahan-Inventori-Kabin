@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Pinjaman Inventori Kabin PPD Hilir Perak</title>
+    <!-- Memuat Tailwind CSS untuk desain responsif dan minimalis -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f7f9fb; /* Latar belakang sangat terang */
+        }
+        .container-card {
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            border: 1px solid #e2e8f0;
+        }
+        .form-input {
+            transition: all 0.2s;
+            border-color: #cbd5e1;
+        }
+        .form-input:focus {
+            border-color: #3b82f6; /* Warna biru primary saat fokus */
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.5);
+        }
+        /* Style untuk ikon FAB. ID telah diubah kepada fab-icon-gear */
+        #fab-icon-gear {
+            transform: rotate(0deg);
+            transition: transform 0.3s ease-in-out; /* Tambah transisi putaran */
+        }
+        /* Menambah gaya khusus untuk putaran gear apabila menu aktif */
+        .fab-active #fab-icon-gear {
+            /* Putaran dikendalikan oleh JavaScript */
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <div id="app" class="max-w-4xl mx-auto">
+
+        <!-- Header Aplikasi (Diletakkan di dalam div#app) -->
+        <header class="text-center mb-8 p-6 bg-white rounded-xl container-card">
+            
+            <!-- Logo Jata Malaysia di atas Tajuk -->
+            <div class="mb-3">
+                <img 
+                    src="http://upload.wikimedia.org/wikipedia/commons/2/26/Coat_of_arms_of_Malaysia.svg" 
+                    alt="Jata Negara Malaysia"
+                    class="h-16 w-auto mx-auto mb-2" 
+                    onerror="this.onerror=null; this.src='https://placehold.co/64x64/1e3a8a/ffffff?text=Jata';"
+                >
+            </div>
+
+            <h1 class="text-3xl md:text-4xl font-extrabold text-gray-800 mb-1">Sistem Pinjaman Inventori</h1>
+            <p class="text-lg text-blue-600 font-semibold">Kabin PPD Hilir Perak</p>
+        </header>
+
+        <!-- Bagian Dashboard dan Inventori -->
+        <!-- Mengubah grid menjadi 2 kolom karena Statistik Inventori dibuang -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-8">
+            
+            <!-- Daftar Inventori (Sidebar/Card) - Diperluaskan ke 2/3 kolom pada desktop -->
+            <div class="lg:col-span-2 bg-white p-6 rounded-xl container-card">
+                <!-- Header Inventori: Button Tambah/Padam telah dipindahkan ke FAB di bawah -->
+                <h2 class="text-2xl font-bold text-gray-700 mb-4 flex items-center justify-between">
+                    <div class="flex items-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 mr-2 text-blue-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10m0-4.478l-8 4.478M20 7v.217l-8 4.478m0 0l-8 4.478L4 18.217M12 11l8 4.478M12 11v10"/>
+                        </svg>
+                        Inventori Sedia Ada
+                    </div>
+                </h2>
+                <div id="inventory-list" class="space-y-3">
+                    <!-- Inventori akan dimuat di sini oleh JavaScript -->
+                    <p class="text-gray-500 text-center py-4" id="loading-inventory">Memuat senarai inventori...</p>
+                </div>
+            </div>
+
+            <!-- Formulir Pinjaman Item - Diperluaskan ke 1/3 kolom pada desktop -->
+            <div class="lg:col-span-1 bg-white p-6 rounded-xl container-card h-full">
+                <h2 class="text-2xl font-bold text-gray-700 mb-4 flex items-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 mr-2 text-blue-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5S19.832 5.477 21 6.253v13C19.832 18.477 18.246 18 16.5 18s-3.332.477-4.5 1.253"/>
+                    </svg>
+                    Pinjaman Item
+                </h2>
+                <form id="loan-form" class="space-y-4">
+                    <div>
+                        <label for="peminjam" class="block text-sm font-medium text-gray-700 mb-1">Nama Peminjam</label>
+                        <input type="text" id="peminjam" class="form-input w-full p-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none" required placeholder="Contoh: En. Ahmad Bin Ali">
+                    </div>
+                    <!-- Menu Jabatan/Unit -->
+                    <div>
+                        <label for="jabatan" class="block text-sm font-medium text-gray-700 mb-1">Jabatan / Unit</label>
+                        <input type="text" id="jabatan" class="form-input w-full p-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none" required placeholder="Contoh: Unit Akademik">
+                    </div>
+                    <div>
+                        <label for="item-select" class="block text-sm font-medium text-gray-700 mb-1">Pilih Item</label>
+                        <!-- Mengganti input dengan select/dropdown -->
+                        <select id="item-select" class="form-input w-full p-2 border bg-white rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none" required>
+                            <option value="" disabled selected>-- Pilih Item --</option>
+                            <!-- Opsi akan dimuat oleh JavaScript -->
+                        </select>
+                    </div>
+                    <!-- Medan Kuantiti Baru -->
+                    <div>
+                        <label for="quantity-loan" class="block text-sm font-medium text-gray-700 mb-1">Kuantiti</label>
+                        <input type="number" id="quantity-loan" class="form-input w-full p-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none" required min="1" value="1" placeholder="Masukkan kuantiti">
+                    </div>
+                    <div>
+                        <label for="tarikh-pinjam" class="block text-sm font-medium text-gray-700 mb-1">Tarikh Peminjaman</label>
+                        <!-- KEMBALI KEPADA type="date" untuk kalendar capaian pantas -->
+                        <input type="date" id="tarikh-pinjam" class="form-input w-full p-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none" required>
+                    </div>
+                    <!-- Medan Tarikh Jangka Pulang Baru -->
+                    <div>
+                        <label for="tarikh-jangka-pulang" class="block text-sm font-medium text-gray-700 mb-1">Tarikh Jangka Pulang</label>
+                        <!-- KEMBALI KEPADA type="date" untuk kalendar capaian pantas -->
+                        <input type="date" id="tarikh-jangka-pulang" class="form-input w-full p-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none" required>
+                    </div>
+                    <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-4 rounded-lg transition duration-200 shadow-md">
+                        Pinjam <!-- Label ditukar dari 'Pinjam Sekarang' ke 'Pinjam' -->
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Bagian Rekod Peminjaman -->
+        <div class="bg-white p-6 rounded-xl container-card">
+            <h2 class="text-2xl font-bold text-gray-700 mb-4 flex items-center">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 mr-2 text-blue-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+                </svg>
+                Rekod Peminjaman Aktif
+            </h2>
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <!-- Padam Kolom ID Item dari header tabel -->
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Item</th>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Peminjam</th>
+                            <!-- Tambah Kolom Jabatan/Unit -->
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Jabatan/Unit</th>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Tarikh Pinjam</th>
+                            <!-- TUKAR 'Tindakan' KEPADA 'Tarikh Jangka Pulang' -->
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Tarikh Jangka Pulang</th>
+                        </tr>
+                    </thead>
+                    <tbody id="loan-table-body" class="bg-white divide-y divide-gray-200">
+                        <!-- Rekod Peminjaman akan dimuat di sini oleh JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+            <p id="no-loans-message" class="text-gray-500 text-center py-4 hidden">Tiada rekod peminjaman aktif buat masa ini.</p>
+        </div>
+
+    </div>
+
+    <!-- Floating Action Button (FAB) Container -->
+    <div class="fixed bottom-8 right-8 z-50">
+        <!-- Main Toggle Button -->
+        <button id="fab-toggle" 
+            class="bg-blue-600 hover:bg-blue-700 text-white 
+                   h-14 w-14 rounded-full flex items-center justify-center 
+                   shadow-xl transition duration-300 transform hover:scale-105 group"
+            title="Menu Tindakan Cepat">
+            <!-- Ikon Gear / Menu - ID telah ditukar -->
+            <svg id="fab-icon-gear" class="h-8 w-8 transition duration-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="3"></circle>
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0-.33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 .51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09z"></path>
+            </svg>
+        </button>
+
+        <!-- Submenu Buttons (Hidden by default) -->
+        <div id="fab-submenu" class="absolute bottom-16 right-0 space-y-3 flex flex-col items-end opacity-0 pointer-events-none transition-opacity duration-300">
+            
+            <!-- Submenu: Pengurusan Inventori (Tambah/Padam) -->
+            <button id="fab-manage" 
+                    onclick="openInventoryManagementModal(); toggleFabSubmenu()"
+                    class="bg-green-600 hover:bg-green-700 text-white 
+                           text-xs font-semibold py-2 px-3 rounded-lg shadow-md transition duration-200 flex items-center space-x-2">
+                <span>Pengurusan Inventori</span>
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0-.33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 .51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09z"></path></svg>
+            </button>
+            
+            <!-- Submenu: Pemulangan Item (BARU) -->
+            <button id="fab-return" 
+                    onclick="openReturnItemModal(); toggleFabSubmenu()"
+                    class="bg-red-600 hover:bg-red-700 text-white 
+                           text-xs font-semibold py-2 px-3 rounded-lg shadow-md transition duration-200 flex items-center space-x-2">
+                <span>Pemulangan Item</span>
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline>
+                    <path d="M3.5 15a10 10 0 0 1 18.5-4"></path>
+                    <path d="M20.5 9a10 10 0 0 1-18.5 4"></path>
+                </svg>
+            </button>
+        </div>
+    </div>
+    <!-- End FAB Container -->
+
+    <!-- FOOTER BARU DITAMBAH DI SINI -->
+    <footer class="mt-8 py-4 bg-gray-800 text-white shadow-inner">
+        <div class="max-w-4xl mx-auto text-center text-sm font-light">
+            <p class="text-gray-300">Hak Cipta Terpelihara  |  Unit Pengurusan ICT PPD Hilir Perak  |  V1 : 2026</p>
+        </div>
+    </footer>
+
+
+    <!-- Kotak Mesej Kustom -->
+    <div id="message-box" class="fixed inset-0 bg-gray-600 bg-opacity-50 hidden items-center justify-center p-4 z-50">
+        <div class="bg-white p-6 rounded-lg shadow-xl max-w-sm w-full">
+            <h3 id="message-title" class="text-xl font-bold mb-3 text-gray-800"></h3>
+            <p id="message-content" class="text-gray-600 mb-4"></p>
+            <button onclick="closeMessageBox()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 rounded-lg transition duration-200">Tutup</button>
+        </div>
+    </div>
+
+    <!-- Kotak Pengurusan Inventori Kustom -->
+    <div id="inventory-management-modal" class="fixed inset-0 bg-gray-600 bg-opacity-50 hidden items-center justify-center p-4 z-50">
+        <div class="bg-white p-6 rounded-lg shadow-xl max-w-lg w-full">
+            <h3 class="text-2xl font-bold mb-4 text-gray-800 border-b pb-2">Pengurusan Inventori</h3>
+
+            <!-- Tab Switch (Simple) -->
+            <div class="flex mb-4 border-b">
+                <button id="tab-add" onclick="showInventoryTab('add')" class="px-4 py-2 text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-blue-600 focus:outline-none">Tambah Item Baharu</button>
+                <button id="tab-delete" onclick="showInventoryTab('delete')" class="px-4 py-2 text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-blue-600 focus:outline-none">Padam Item Sedia Ada</button>
+            </div>
+
+            <!-- Tab Content: Add Item -->
+            <div id="content-add" class="space-y-4">
+                <form id="add-item-form">
+                    <!-- Padam input ID Item Baharu, ID akan dijana automatik -->
+                    <div class="hidden">
+                         <label for="new-id" class="block text-sm font-medium text-gray-700 mb-1">ID Item Baharu (Dijana Automatik)</label>
+                         <input type="text" id="new-id" class="form-input w-full p-2 border rounded-lg" disabled value="">
+                    </div>
+                    <div>
+                        <label for="new-name" class="block text-sm font-medium text-gray-700 mb-1">Nama Item</label>
+                        <input type="text" id="new-name" class="form-input w-full p-2 border rounded-lg" required placeholder="Contoh: Kabel USB-C 5m">
+                    </div>
+                    <div>
+                        <label for="new-quantity" class="block text-sm font-medium text-gray-700 mb-1">Kuantiti Awal</label>
+                        <input type="number" id="new-quantity" class="form-input w-full p-2 border rounded-lg" required min="1" value="1">
+                    </div>
+                    <button type="submit" class="w-full bg-green-600 hover:bg-green-700 text-white font-semibold py-2 px-4 rounded-lg transition duration-200 mt-4">
+                        Tambah Inventori
+                    </button>
+                </form>
+            </div>
+
+            <!-- Tab Content: Delete Item -->
+            <div id="content-delete" class="space-y-4 hidden">
+                <form id="delete-item-form">
+                    <div>
+                        <label for="delete-select" class="block text-sm font-medium text-gray-700 mb-1">Pilih Item untuk Dipadam</label>
+                        <select id="delete-select" class="form-input w-full p-2 border bg-white rounded-lg" required>
+                            <option value="" disabled selected>-- Pilih Item --</option>
+                        </select>
+                        <p class="text-xs text-red-500 mt-2">Perhatian: Memadam item akan menghapus semua rekod pinjaman aktif yang berkaitan.</p>
+                    </div>
+                    <button type="submit" class="w-full bg-red-600 hover:bg-red-700 text-white font-semibold py-2 px-4 rounded-lg transition duration-200 mt-4">
+                        Padam Inventori Ini
+                    </button>
+                </form>
+            </div>
+
+            <button onclick="closeInventoryManagementModal()" class="w-full bg-gray-300 hover:bg-gray-400 text-gray-800 font-semibold py-2 rounded-lg transition duration-200 mt-4">Tutup</button>
+        </div>
+    </div>
+    
+    <!-- Kotak Pemulangan Item Kustom (BARU) -->
+    <div id="return-item-modal" class="fixed inset-0 bg-gray-600 bg-opacity-50 hidden items-center justify-center p-4 z-50">
+        <div class="bg-white p-6 rounded-lg shadow-xl max-w-xl w-full">
+            <h3 class="text-2xl font-bold mb-4 text-gray-800 border-b pb-2 flex items-center">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 mr-2 text-red-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline>
+                    <path d="M3.5 15a10 10 0 0 1 18.5-4"></path>
+                    <path d="M20.5 9a10 10 0 0 1-18.5 4"></path>
+                </svg>
+                Pemulangan Item Aktif
+            </h3>
+            <div id="return-loan-list" class="max-h-80 overflow-y-auto space-y-3">
+                <!-- Senarai Pinjaman akan dimuat di sini -->
+            </div>
+            <p id="no-active-loans-return" class="text-gray-500 text-center py-4 hidden">Tiada pinjaman aktif untuk dipulangkan.</p>
+
+            <button onclick="closeReturnItemModal()" class="w-full bg-gray-300 hover:bg-gray-400 text-gray-800 font-semibold py-2 rounded-lg transition duration-200 mt-4">Tutup</button>
+        </div>
+    </div>
+
+
+    <script>
+        // --- DATA INVENTORI & LOGIKA APLIKASI ---
+
+        // Konfigurasi: E-mel Admin untuk notifikasi pinjaman baru (SIMULASI)
+        const ADMIN_EMAIL = 'mohdshahrizan@moe.gov.my';
+        
+        // Inventori awal PPD Hilir Perak
+        // ID item yang ada sekarang akan dikekalkan tetapi tidak dipaparkan
+        let inventory = [
+            { id: 'LCDP01', name: 'Projektor LCD Portable', quantity: 2, available: 2 },
+            { id: 'KABL02', name: 'Kabel HDMI 10m', quantity: 5, available: 5 },
+            { id: 'SREN03', name: 'Sistem Audio Speaker Rentech', quantity: 1, available: 1 },
+            { id: 'KAMR04', name: 'Kamera Digital Canon EOS', quantity: 1, available: 1 },
+            { id: 'LAPD05', name: 'Laptop Dell Latitude (Staf)', quantity: 3, available: 3 }
+        ];
+
+        // Struktur data untuk peminjaman aktif
+        let activeLoans = [];
+
+        const INVENTORY_STORAGE_KEY = 'ppd_hilir_perak_inventory';
+        const LOANS_STORAGE_KEY = 'ppd_hilir_perak_loans';
+
+        // Pemuat & Penyimpan Data
+        function loadData() {
+            try {
+                const storedInventory = localStorage.getItem(INVENTORY_STORAGE_KEY);
+                const storedLoans = localStorage.getItem(LOANS_STORAGE_KEY);
+
+                if (storedInventory) {
+                    inventory = JSON.parse(storedInventory);
+                } else {
+                    // Simpan inventori awal jika tiada data lama
+                    saveData();
+                }
+
+                if (storedLoans) {
+                    activeLoans = JSON.parse(storedLoans);
+                }
+
+            } catch (e) {
+                // Tampilkan pesan error jika localStorage gagal
+                showMessageBox('Ralat Storan', 'Gagal memuat data dari storan tempatan. Sila muat semula halaman.');
+                console.error("Error loading data from localStorage:", e);
+            }
+        }
+
+        function saveData() {
+            localStorage.setItem(INVENTORY_STORAGE_KEY, JSON.stringify(inventory));
+            localStorage.setItem(LOANS_STORAGE_KEY, JSON.stringify(activeLoans));
+        }
+        
+        // Fungsi untuk menjana ID item baharu secara berurutan
+        function generateNewItemId() {
+            const ids = inventory.map(item => item.id).filter(id => id.startsWith('ITEM')).map(id => parseInt(id.replace('ITEM', ''), 10));
+            const lastIdNumber = ids.length > 0 ? Math.max(...ids) : 0;
+            const newIdNumber = lastIdNumber + 1;
+            return 'ITEM' + String(newIdNumber).padStart(3, '0');
+        }
+
+
+        // --- FUNGSI UI / RENDER ---
+
+        function renderTotalCount() {
+            // Fungsi ini sekarang tidak digunakan lagi dalam HTML, tetapi dikekalkan untuk rujukan
+            const totalCountEl = document.getElementById('total-inventory-count');
+            let totalUnits = inventory.reduce((sum, item) => sum + item.quantity, 0);
+            if (totalCountEl) totalCountEl.textContent = totalUnits;
+        }
+
+        function renderInventory() {
+            const listEl = document.getElementById('inventory-list');
+            listEl.innerHTML = '';
+            
+            // Render jumlah total (tidak lagi dipaparkan dalam HTML)
+            renderTotalCount(); 
+
+            if (inventory.length === 0) {
+                 listEl.innerHTML = '<p class="text-gray-500 text-center py-4">Tiada item dalam inventori.</p>';
+                 return;
+            }
+
+            inventory.forEach(item => {
+                const availabilityClass = item.available > 0 ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700';
+                const itemHtml = `
+                    <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg border">
+                        <div>
+                            <!-- ID Item dipadam dari paparan -->
+                            <p class="font-semibold text-gray-700">${item.name}</p> 
+                            <!-- LABEL DIUBAH DARI 'Jumlah' KEPADA 'Jumlah Keseluruhan' -->
+                            <p class="text-sm text-gray-500">Jumlah Keseluruhan: ${item.quantity}</p>
+                        </div>
+                        <span class="px-3 py-1 text-xs font-semibold rounded-full ${availabilityClass}">
+                            ${item.available} Sedia Ada
+                        </span>
+                    </div>
+                `;
+                listEl.insertAdjacentHTML('beforeend', itemHtml);
+            });
+            
+            // Setelah merender daftar inventori, perbarui juga dropdown pinjaman
+            renderItemDropdown();
+        }
+
+        function renderItemDropdown() {
+            const selectEl = document.getElementById('item-select');
+            selectEl.innerHTML = '<option value="" disabled selected>-- Pilih Item --</option>';
+
+            // Hanya tampilkan item yang tersedia (available > 0)
+            inventory
+                .filter(item => item.available > 0)
+                .forEach(item => {
+                    const option = document.createElement('option');
+                    option.value = item.id; // Nilai ID masih digunakan untuk logika pinjaman
+                    // Paparan ID dipadam
+                    option.textContent = `${item.name} - Stok: ${item.available}`; 
+                    selectEl.appendChild(option);
+                });
+        }
+
+        function renderInventoryManagementList() {
+            const selectEl = document.getElementById('delete-select');
+            selectEl.innerHTML = '<option value="" disabled selected>-- Pilih Item --</option>';
+
+            if (inventory.length === 0) {
+                selectEl.innerHTML += '<option value="" disabled>Tiada Item untuk Dipadam</option>';
+                return;
+            }
+
+            inventory.forEach(item => {
+                const option = document.createElement('option');
+                option.value = item.id; // Nilai ID masih digunakan untuk logika pemadaman
+                // Paparan ID dipadam
+                option.textContent = `${item.name} - Jumlah: ${item.quantity}`;
+                selectEl.appendChild(option);
+            });
+        }
+
+
+        function renderLoans() {
+            const tableBody = document.getElementById('loan-table-body');
+            tableBody.innerHTML = '';
+            const noLoansMessage = document.getElementById('no-loans-message');
+
+            if (activeLoans.length === 0) {
+                noLoansMessage.classList.remove('hidden');
+                return;
+            } else {
+                noLoansMessage.classList.add('hidden');
+            }
+
+            activeLoans.forEach(loan => {
+                // Pastikan nilai jabatan ada, jika tidak, gunakan string kosong
+                const department = loan.department || 'N/A'; 
+                
+                // Tambah Kuantiti ke dalam kolum Item untuk memberikan konteks di dalam jadual
+                const itemNameWithQuantity = `${loan.itemName} (x${loan.quantity || 1})`;
+                
+                const rowHtml = `
+                    <tr class="hover:bg-gray-100 transition duration-150">
+                        <!-- Item Name (dengan Kuantiti) -->
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">${itemNameWithQuantity}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${loan.borrowerName}</td>
+                        <!-- Tambah Kolom Jabatan/Unit -->
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${department}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${loan.loanDate}</td>
+                        <!-- KOLUM TARIKH JANGKA PULANG -->
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-blue-600">${loan.expectedReturnDate || 'N/A'}</td>
+                    </tr>
+                `;
+                tableBody.insertAdjacentHTML('beforeend', rowHtml);
+            });
+            
+            // Kemas kini senarai pemulangan di modal juga setiap kali rekod peminjaman dikemas kini
+            renderReturnLoanList();
+        }
+
+        // --- FAB SUBMENU LOGIC ---
+
+        function toggleFabSubmenu() {
+            const submenu = document.getElementById('fab-submenu');
+            const fabToggle = document.getElementById('fab-toggle');
+            const fabIcon = document.getElementById('fab-icon-gear'); // ID Ikon gear
+
+            if (submenu.classList.contains('opacity-0')) {
+                // Tunjukkan submenu
+                submenu.classList.remove('opacity-0', 'pointer-events-none');
+                fabToggle.classList.add('fab-active');
+                fabIcon.style.transform = 'rotate(135deg)'; // Putar gear 135 darjah
+            } else {
+                // Sembunyikan submenu
+                submenu.classList.add('opacity-0', 'pointer-events-none');
+                fabToggle.classList.remove('fab-active');
+                fabIcon.style.transform = 'rotate(0deg)'; // Tetapkan semula putaran
+            }
+        }
+        
+        // --- FUNGSI MODAL PENGURUSAN INVENTORI ---
+        function openInventoryManagementModal() {
+            document.getElementById('inventory-management-modal').classList.remove('hidden');
+            document.getElementById('inventory-management-modal').classList.add('flex');
+            // Default tab to add and render list for delete tab
+            showInventoryTab('add'); 
+        }
+
+        function closeInventoryManagementModal() {
+            document.getElementById('inventory-management-modal').classList.add('hidden');
+            document.getElementById('inventory-management-modal').classList.remove('flex');
+        }
+        
+        function showInventoryTab(tabName) {
+            const addContent = document.getElementById('content-add');
+            const deleteContent = document.getElementById('content-delete');
+            const tabAdd = document.getElementById('tab-add');
+            const tabDelete = document.getElementById('tab-delete');
+
+            if (tabName === 'add') {
+                addContent.classList.remove('hidden');
+                deleteContent.classList.add('hidden');
+                tabAdd.classList.add('border-blue-500', 'text-blue-600');
+                tabDelete.classList.remove('border-blue-500', 'text-blue-600');
+            } else {
+                addContent.classList.add('hidden');
+                deleteContent.classList.remove('hidden');
+                tabDelete.classList.add('border-blue-500', 'text-blue-600');
+                tabAdd.classList.remove('border-blue-500', 'text-blue-600');
+                renderInventoryManagementList();
+            }
+        }
+        
+        // --- FUNGSI MODAL PEMULANGAN ITEM BARU ---
+
+        function renderReturnLoanList() {
+            const listEl = document.getElementById('return-loan-list');
+            listEl.innerHTML = '';
+            const noLoansMessage = document.getElementById('no-active-loans-return');
+
+            if (activeLoans.length === 0) {
+                noLoansMessage.classList.remove('hidden');
+                listEl.classList.add('hidden');
+                return;
+            } else {
+                noLoansMessage.classList.add('hidden');
+                listEl.classList.remove('hidden');
+            }
+
+            activeLoans.forEach(loan => {
+                const department = loan.department || 'N/A';
+                // Tambah Tarikh Jangka Pulang di dalam senarai pemulangan
+                const expectedReturn = loan.expectedReturnDate ? `Dijangka Pulang: ${loan.expectedReturnDate}` : 'Tarikh Pulang Tiada';
+                
+                const itemHtml = `
+                    <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg border shadow-sm">
+                        <div class="flex-grow">
+                            <p class="font-semibold text-gray-700">${loan.itemName} (x${loan.quantity || 1})</p>
+                            <p class="text-sm text-gray-500">Peminjam: ${loan.borrowerName} (${department})</p>
+                            <p class="text-xs text-gray-400">Dipinjam pada: ${loan.loanDate} | ${expectedReturn}</p>
+                        </div>
+                        <button onclick="returnItem('${loan.id}'); closeReturnItemModal();"
+                            class="bg-red-500 hover:bg-red-600 text-white font-medium py-1 px-3 rounded-lg text-sm transition duration-200 shadow-md ml-3">
+                            Pulang
+                        </button>
+                    </div>
+                `;
+                listEl.insertAdjacentHTML('beforeend', itemHtml);
+            });
+        }
+        
+        function openReturnItemModal() {
+            renderReturnLoanList();
+            document.getElementById('return-item-modal').classList.remove('hidden');
+            document.getElementById('return-item-modal').classList.add('flex');
+        }
+
+        function closeReturnItemModal() {
+            document.getElementById('return-item-modal').classList.add('hidden');
+            document.getElementById('return-item-modal').classList.remove('flex');
+        }
+        
+        // Helper function to convert YYYY-MM-DD (from input type=date) to DD/MM/YYYY
+        function formatInputDate(dateString) {
+            if (!dateString) return '';
+            // Input string is YYYY-MM-DD
+            const parts = dateString.split('-');
+            if (parts.length === 3) {
+                return `${parts[2]}/${parts[1]}/${parts[0]}`; // DD/MM/YYYY
+            }
+            return dateString; // Return as is if format is unexpected
+        }
+        
+        // Helper function to get today's date in YYYY-MM-DD format (for input type=date default)
+        function getTodayNative() {
+            return new Date().toISOString().split('T')[0];
+        }
+
+
+        // --- FUNGSI INTERAKSI UTAMA ---
+
+        // Fungsi untuk Pinjaman Item
+        function loanItem(event) {
+            event.preventDefault();
+
+            const borrowerName = document.getElementById('peminjam').value.trim();
+            const department = document.getElementById('jabatan').value.trim(); // Ambil nilai Jabatan/Unit
+            // ID Item diambil dari nilai option (yang tidak dipaparkan di dropdown)
+            const itemId = document.getElementById('item-select').value.trim(); 
+            const quantityToLoan = parseInt(document.getElementById('quantity-loan').value, 10); // Ambil Kuantiti Baru
+            
+            // Ambil nilai dari input type="date" (YYYY-MM-DD)
+            const loanDateNative = document.getElementById('tarikh-pinjam').value;
+            const expectedReturnDateNative = document.getElementById('tarikh-jangka-pulang').value;
+
+            if (!borrowerName || !department || !itemId || !loanDateNative || !expectedReturnDateNative || isNaN(quantityToLoan) || quantityToLoan < 1) {
+                showMessageBox('Ralat', 'Sila isi semua ruangan, pilih item dan masukkan kuantiti serta tarikh yang sah (minimum 1).');
+                return;
+            }
+            
+            // Lakukan penukaran format untuk simpanan/paparan DD/MM/YYYY
+            const loanDate = formatInputDate(loanDateNative);
+            const expectedReturnDate = formatInputDate(expectedReturnDateNative);
+
+
+            const itemIndex = inventory.findIndex(item => item.id === itemId);
+            const item = inventory[itemIndex];
+
+            // PENGESAHAN KUANTITI BARU
+            if (quantityToLoan > item.available) {
+                showMessageBox('Ralat Stok', `Kuantiti yang diminta (${quantityToLoan}) melebihi stok tersedia (${item.available}) untuk ${item.name}.`);
+                return;
+            }
+
+            // Kurangkan stok tersedia berdasarkan kuantiti yang diminta
+            item.available -= quantityToLoan;
+
+            // Tambahkan rekod pinjaman 
+            const newLoan = {
+                id: Date.now().toString(), // ID unik untuk rekod pinjaman
+                itemId: item.id,
+                itemName: item.name,
+                borrowerName: borrowerName,
+                department: department, // Tambahkan Jabatan/Unit ke rekod pinjaman
+                quantity: quantityToLoan, // Simpan kuantiti pinjaman
+                loanDate: loanDate, // Simpan Tarikh Peminjaman sebagai DD/MM/YYYY
+                expectedReturnDate: expectedReturnDate // Simpan Tarikh Jangka Pulang sebagai DD/MM/YYYY
+            };
+            
+            activeLoans.push(newLoan);
+
+            // Simpan data dan kemas kini UI
+            saveData();
+            renderInventory(); 
+            renderLoans();
+
+            // --- SIMULASI NOTIFIKASI EMEL BARU ---
+            const notificationMessage = `Pinjaman Baru: ${quantityToLoan} unit ${item.name} telah dipinjam oleh ${borrowerName} (${department}) pada ${newLoan.loanDate}. Dijangka pulang pada ${newLoan.expectedReturnDate}. Stok sedia ada tinggal ${item.available}.`;
+            
+            console.log("--- SIMULASI NOTIFIKASI EMEL ---");
+            console.log(`PENTING: Dalam sistem sebenar, notifikasi berikut akan dihantar ke emel: ${ADMIN_EMAIL}`);
+            console.log(`Kandungan: ${notificationMessage}`);
+            
+            // Kemas kini mesej kejayaan untuk maklumkan pengguna tentang notifikasi emel
+            showMessageBox('Pinjaman Berjaya & Notifikasi (Simulasi) Dihantar', 
+                           `${quantityToLoan} unit ${item.name} telah berjaya dipinjam oleh ${borrowerName} dari ${department}. Stok sedia ada tinggal ${item.available}. 
+                            Notifikasi pinjaman baru (simulasi) telah dihantar ke emel admin: ${ADMIN_EMAIL}.`);
+
+            // Reset borang
+            document.getElementById('loan-form').reset();
+            
+            // Tetapkan semula tarikh peminjaman kepada hari ini dalam format native YYYY-MM-DD
+            const todayNative = getTodayNative();
+            document.getElementById('tarikh-pinjam').value = todayNative;
+            document.getElementById('quantity-loan').value = 1;
+            document.getElementById('tarikh-jangka-pulang').value = ''; // Reset expected return date
+        }
+
+        // Fungsi untuk Pengembalian Item
+        function returnItem(loanId) {
+            
+            const loanIndex = activeLoans.findIndex(loan => loan.id === loanId);
+            
+            if (loanIndex === -1) {
+                showMessageBox('Ralat Pengembalian', 'Rekod peminjaman tidak ditemui.');
+                return;
+            }
+
+            const loan = activeLoans[loanIndex];
+            const itemIndex = inventory.findIndex(item => item.id === loan.itemId);
+            
+            // Kuantiti yang perlu dikembalikan adalah kuantiti yang dipinjam dalam rekod ini
+            const quantityToReturn = loan.quantity || 1; 
+
+            if (itemIndex !== -1) {
+                // Tambahkan stok tersedia
+                inventory[itemIndex].available += quantityToReturn;
+            } else {
+                 // Item tidak ditemui dalam inventori, hanya log error
+                 console.error(`Item ID ${loan.itemId} not found during return process.`);
+            }
+
+            // Buang rekod peminjaman dari senarai aktif
+            activeLoans.splice(loanIndex, 1);
+
+            // Simpan data dan kemas kini UI
+            saveData();
+            renderInventory(); 
+            renderLoans();
+
+            showMessageBox('Pengembalian Berjaya', `${quantityToReturn} unit ${loan.itemName} telah berjaya dipulangkan.`);
+        }
+
+        // Fungsi Menambah Item Baharu
+        function addInventoryItem(event) {
+            event.preventDefault();
+
+            // ID dijana secara automatik
+            const newId = generateNewItemId(); 
+            const newName = document.getElementById('new-name').value.trim();
+            const newQuantity = parseInt(document.getElementById('new-quantity').value, 10);
+
+            // Cek jika nama sudah ada (walaupun ID berbeza, ini untuk kemudahan)
+            if (inventory.some(item => item.name.toLowerCase() === newName.toLowerCase())) {
+                showMessageBox('Ralat Tambah', `Nama Item '${newName}' sudah wujud.`);
+                return;
+            }
+
+            if (newQuantity < 1 || isNaN(newQuantity)) {
+                showMessageBox('Ralat Kuantiti', 'Kuantiti mesti sekurang-kurangnya 1.');
+                return;
+            }
+
+            const newItem = {
+                id: newId,
+                name: newName,
+                quantity: newQuantity,
+                available: newQuantity
+            };
+
+            inventory.push(newItem);
+            saveData();
+            renderInventory();
+            
+            // Clear form and show success
+            document.getElementById('add-item-form').reset();
+            closeInventoryManagementModal();
+            showMessageBox('Berjaya', `${newName} telah ditambah ke dalam inventori dengan ID: ${newId}.`);
+        }
+
+        // Fungsi Memadam Item Sedia Ada
+        function deleteInventoryItem(event) {
+            event.preventDefault();
+
+            const itemIdToDelete = document.getElementById('delete-select').value.trim(); // Ambil ID yang tersembunyi
+
+            if (!itemIdToDelete) {
+                showMessageBox('Ralat Padam', 'Sila pilih item yang hendak dipadam.');
+                return;
+            }
+            
+            const itemToDelete = inventory.find(item => item.id === itemIdToDelete);
+            if (!itemToDelete) {
+                 showMessageBox('Ralat', 'Gagal memadam item. Item tidak ditemui.');
+                 return;
+            }
+            
+            // Pastikan tiada pinjaman aktif
+            const activeLoanCount = activeLoans.filter(loan => loan.itemId === itemIdToDelete).length;
+            if (activeLoanCount > 0) {
+                showMessageBox('Ralat Padam', `Item ${itemToDelete.name} mempunyai ${activeLoanCount} rekod pinjaman aktif. Sila pulangkan semua unit sebelum memadam inventori.`);
+                return;
+            }
+
+            // 1. Delete from inventory
+            inventory = inventory.filter(item => item.id !== itemIdToDelete);
+            
+            // 2. Delete related active loans (sepatutnya 0 jika semakan di atas dilakukan)
+            activeLoans = activeLoans.filter(loan => loan.itemId !== itemIdToDelete);
+
+            saveData();
+            renderInventory();
+            renderLoans();
+
+            // Clear form and show success
+            document.getElementById('delete-item-form').reset();
+            closeInventoryManagementModal();
+            
+            let message = `Item ${itemToDelete.name} telah berjaya dipadam.`;
+            showMessageBox('Berjaya Dipadam', message);
+        }
+        
+        // --- FUNGSI KOTAK MESEJ (Pengganti alert) ---
+        
+        function showMessageBox(title, content) {
+            document.getElementById('message-title').textContent = title;
+            document.getElementById('message-content').textContent = content;
+            document.getElementById('message-box').classList.remove('hidden');
+            document.getElementById('message-box').classList.add('flex');
+        }
+
+        function closeMessageBox() {
+            document.getElementById('message-box').classList.add('hidden');
+            document.getElementById('message-box').classList.remove('flex');
+        }
+
+        // --- INICIALISASI APLIKASI ---
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadData();
+            renderInventory(); 
+            renderLoans();
+
+            // Set tarikh pinjaman ke tarikh hari ini dalam format YYYY-MM-DD secara lalai untuk input type="date"
+            const todayNative = getTodayNative();
+            document.getElementById('tarikh-pinjam').value = todayNative;
+            document.getElementById('quantity-loan').value = 1;
+
+            // Pasang event listener untuk borang pinjaman
+            document.getElementById('loan-form').addEventListener('submit', loanItem);
+            
+            // Attach listeners for new FAB and management feature
+            document.getElementById('fab-toggle').addEventListener('click', toggleFabSubmenu);
+            document.getElementById('add-item-form').addEventListener('submit', addInventoryItem);
+            document.getElementById('delete-item-form').addEventListener('submit', deleteInventoryItem);
+        });
+
+    </script>
+
+</body>
+</html>
